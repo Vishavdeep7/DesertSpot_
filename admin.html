@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Desert Spot | Owner Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add("js");setTimeout(function(){document.documentElement.classList.add("show")},2500)</script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="loginView" class="login">
+<h2 style="font-size:2rem">Owner Login</h2>
+<form id="lf" onsubmit="return false"><label>Password</label><input type="password" id="pw" required autofocus>
+<p id="err" style="color:var(--rose2);font-size:.85rem;margin-top:8px"></p>
+<button class="btn" style="width:100%;margin-top:12px">Sign In</button></form>
+<p style="margin-top:16px"><a href="index.html">Back to website</a></p>
+</div>
+<div id="dash" class="admin wrap" style="display:none">
+<div class="dh"><h2 style="margin:0;font-size:2rem">Orders</h2><div><a class="btn sm dark" href="index.html">Website</a> <button class="btn sm" id="csv">Export CSV</button> <button class="btn sm dark" id="out">Logout</button></div></div>
+<div class="kp"><div><b id="k1">0</b>Total orders</div><div><b id="k2">0</b>New</div><div><b id="k3">0</b>Delivered</div><div><b id="k4">0</b>Revenue</div></div>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Time</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+<script src="js/config.js"></script>
+<script>
+const PW=((window.CFG&&CFG.adminPassword)||"DesertSpot@2026").trim();
+const $=s=>document.querySelector(s);
+const money=n=>"\u20B9"+n.toLocaleString("en-IN");
+const get=()=>JSON.parse(localStorage.getItem("ds_orders")||"[]");
+const set=l=>localStorage.setItem("ds_orders",JSON.stringify(l));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let known=get().length;
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();setTimeout(()=>{o.stop();a.close()},350)}catch(e){}}
+function show(){$("#loginView").style.display="none";$("#dash").style.display="block";draw()}
+function draw(){const l=get();$("#k1").textContent=l.length;$("#k2").textContent=l.filter(o=>o.status==="New").length;$("#k3").textContent=l.filter(o=>o.status==="Delivered").length;$("#k4").textContent=money(l.filter(o=>o.status!=="Cancelled").reduce((s,o)=>s+o.total,0));
+$("#rows").innerHTML=l.length?l.map(o=>`<tr><td><b>${esc(o.id)}</b></td><td>${new Date(o.time).toLocaleString("en-IN")}</td><td>${esc(o.name)}<br><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>${esc(o.type)}<br>${esc(o.address)}<br><i>${esc(o.notes||"")}</i></td><td>${o.items.map(i=>`${i.q} x ${esc(i.n)}`).join("<br>")}</td><td>${money(o.total)}<br><small>${esc(o.pay)}</small></td><td><select data-id="${o.id}">${["New","Confirmed","Preparing","Out for Delivery","Delivered","Cancelled"].map(s=>`<option${s===o.status?" selected":""}>${s}</option>`).join("")}</select></td><td><button class="btn sm dark" data-del="${o.id}">Delete</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty">No orders yet</td></tr>'}
+$("#lf").onsubmit=e=>{e.preventDefault();if($("#pw").value.trim()===PW){sessionStorage.setItem("ds_admin","1");show()}else $("#err").textContent="Incorrect password"};
+$("#out").onclick=()=>{sessionStorage.removeItem("ds_admin");location.reload()};
+$("#rows").onchange=e=>{if(e.target.dataset.id){const l=get();l.find(o=>o.id===e.target.dataset.id).status=e.target.value;set(l);draw()}};
+$("#rows").onclick=e=>{const id=e.target.dataset.del;if(id&&confirm("Delete this order?")){set(get().filter(o=>o.id!==id));known=get().length;draw()}};
+$("#csv").onclick=()=>{const r=[["ID","Time","Name","Phone","Type","Address","Items","Total","Payment","Status"],...get().map(o=>[o.id,o.time,o.name,o.phone,o.type,o.address,o.items.map(i=>i.q+" x "+i.n).join("; "),o.total,o.pay,o.status])];const t=r.map(x=>x.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download="orders.csv";a.click()};
+addEventListener("storage",e=>{if(e.key==="ds_orders"&&sessionStorage.getItem("ds_admin")){if(get().length>known)beep();known=get().length;draw()}});
+if(sessionStorage.getItem("ds_admin"))show();
+</script>
+</body>
+</html>
